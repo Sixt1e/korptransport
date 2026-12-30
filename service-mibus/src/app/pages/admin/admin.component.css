@@ -1,0 +1,4 @@
+.permission-table td, .permission-table th { text-align: center; }
+.permission-table td:first-child, .permission-table th:first-child { text-align: left; }
+.permission-table input[type=checkbox] { width: 15px; height: 15px; accent-color: var(--primary); }
+.permission-table .sub-head th { background: #fff; border-bottom: 1px solid var(--border); font-size: 10px; padding-top: 0; }

@@ -1,0 +1,165 @@
+<div class="page-head">
+  <div>
+    <h1>Рейсы</h1>
+    <p>Рейс = маршрут + расписание + объект + дата. Манипуляции доступны на ближайшие 7 дней.</p>
+  </div>
+  <div class="row">
+    <button class="btn btn-soft" type="button" (click)="loadTrips()"><app-icon name="refresh" /> Обновить</button>
+  </div>
+</div>
+
+<div class="toolbar">
+  <input type="date" class="input input-sm" style="width:auto" [ngModel]="date()" (ngModelChange)="setDate($event)" />
+  <select class="select input-sm" style="width:auto" [ngModel]="typeFilter()" (ngModelChange)="setType($event)">
+    <option [ngValue]="null">Все типы</option>
+    <option [ngValue]="1">Автобусы</option>
+    <option [ngValue]="2">Троллейбусы</option>
+    <option [ngValue]="3">Трамваи</option>
+    <option [ngValue]="4">Маршрутные такси</option>
+  </select>
+  <select class="select input-sm" style="width:auto" [ngModel]="groupBy()" (ngModelChange)="groupBy.set($event)">
+    <option value="route">Группировка: маршруты</option>
+    <option value="object">Группировка: объекты</option>
+    <option value="release">Группировка: выпуски</option>
+  </select>
+  <div class="search">
+    <input class="input" placeholder="Поиск по маршруту или объекту" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+  </div>
+  <label class="checkbox"><input type="checkbox" [checked]="showCompleted()" (change)="setShowCompleted($event)" /> Показать выполненные</label>
+</div>
+
+<div class="pill-tabs" style="margin-bottom:16px">
+  <button type="button" class="pill-tab" [class.active]="filter() === 'all'" (click)="filter.set('all')">Все <span class="badge badge-slate">{{ counts().all }}</span></button>
+  <button type="button" class="pill-tab" [class.active]="filter() === 'active'" (click)="filter.set('active')">Активные <span class="badge badge-green">{{ counts().active }}</span></button>
+  <button type="button" class="pill-tab" [class.active]="filter() === 'overlapping'" (click)="filter.set('overlapping')">Пересекающиеся <span class="badge badge-amber">{{ counts().overlapping }}</span></button>
+  <button type="button" class="pill-tab" [class.active]="filter() === 'noobject'" (click)="filter.set('noobject')">Без объекта <span class="badge badge-red">{{ counts().noObject }}</span></button>
+</div>
+
+@if (loading()) {
+  <div class="card"><div class="empty">Загружаем рейсы…</div></div>
+} @else if (groups().length === 0) {
+  <div class="card"><div class="empty">Рейсов не найдено</div></div>
+} @else {
+  <div class="stack" style="gap:16px">
+    @for (g of groups(); track g.key) {
+      <div class="card">
+        <div class="card-header">
+          <div class="row">
+            <h2>{{ g.title }}</h2>
+            <span class="badge badge-blue">{{ g.items.length }} рейсов</span>
+            @if (g.overlapping > 0) { <span class="badge badge-amber">пересечений: {{ g.overlapping }}</span> }
+          </div>
+        </div>
+        <div class="card-body" style="padding:10px">
+          <div class="grid grid-3" style="gap:10px">
+            @for (t of g.items; track t.id) {
+              <div class="trip-card" [class.cancelled]="t.status === 3" (click)="openDetails(t)">
+                <div class="row between">
+                  <div class="row">
+                    <span class="strong">Рейс {{ t.routeNumber }}</span>
+                    <span class="badge" [class.badge-green]="t.status === 1" [class.badge-blue]="t.status === 0" [class.badge-slate]="t.status === 2" [class.badge-red]="t.status === 3">{{ statusLabel(t.status) }}</span>
+                  </div>
+                  <span class="tiny muted">{{ t.plannedStartUtc | date:'HH:mm' }}–{{ t.plannedEndUtc | date:'HH:mm' }}</span>
+                </div>
+                <div class="small muted" style="margin-top:4px">{{ t.routeName }}</div>
+                <div class="row" style="margin-top:8px">
+                  @if (t.objectId) {
+                    <span class="chip" style="background:var(--primary-soft);color:var(--primary-dark)">{{ t.objectName }}</span>
+                  } @else {
+                    <span class="badge badge-red">Без объекта</span>
+                  }
+                  @if (t.overlapping) { <span class="badge badge-amber">Пересечение</span> }
+                  @if (t.result) { <span class="badge" [class.badge-green]="t.result === 'ok'" [class.badge-amber]="t.result === 'part'" [class.badge-red]="t.result === 'missed'" [class.badge-blue]="t.result === 'early'">{{ resultLabel(t.result) }}</span> }
+                  @if (t.isPart) { <span class="badge badge-violet">Часть</span> }
+                </div>
+                <div class="row" style="margin-top:9px">
+                  <span class="small muted">Посещено {{ t.visitedCount }} / {{ t.stopsCount }}</span>
+                  <div class="progress grow"><span [style.width.%]="t.stopsCount ? (t.visitedCount / t.stopsCount) * 100 : 0"></span></div>
+                  @if (t.deviationMinutes !== null) { <span class="small" [class.late]="t.deviationMinutes > 0">{{ deviationLabel(t.deviationMinutes) }}</span> }
+                </div>
+                <div class="row" style="margin-top:10px" (click)="$event.stopPropagation()">
+                  <button class="btn btn-sm" type="button" (click)="openAssign(t)">{{ t.objectId ? 'Заменить объект' : 'Назначить объект' }}</button>
+                  @if (t.status !== 3 && t.status !== 2) {
+                    <button class="btn btn-sm btn-danger" type="button" (click)="cancelTrip(t)">Отменить</button>
+                  }
+                  @if (t.status === 3) {
+                    <button class="btn btn-sm" type="button" (click)="restoreTrip(t)">Восстановить</button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+}
+
+@if (assignTrip(); as t) {
+  <app-modal [title]="'Объект рейса ' + t.routeNumber" (closed)="assignTrip.set(null)">
+    <p class="muted small">Рейс {{ t.routeNumber }} · {{ t.routeName }} · {{ t.plannedStartUtc | date:'dd.MM HH:mm' }}. Порядок: привязанные объекты, затем полный список.</p>
+    @if (assignLoading()) { <div class="empty">Загружаем объекты…</div> } @else {
+      <div style="max-height:330px;overflow:auto;border:1px solid var(--border);border-radius:10px">
+        <label class="kml-row"><input type="radio" name="assign-object" [checked]="assignObjectId() === null" (change)="assignObjectId.set(null)" /> <span>Без объекта</span></label>
+        @for (o of assignOptions()?.objects ?? []; track o.id) {
+          <label class="kml-row"><input type="radio" name="assign-object" [checked]="assignObjectId() === o.id" (change)="assignObjectId.set(o.id)" /> <span class="grow">{{ o.name }}</span><span class="tiny muted">{{ o.id }}</span></label>
+        }
+        @for (g of assignOptions()?.groups ?? []; track g.id) {
+          <label class="kml-row"><input type="radio" name="assign-object" [checked]="assignObjectId() === g.id" (change)="assignObjectId.set(g.id)" /> <span class="grow">{{ g.name }}</span><span class="tiny muted">группа</span></label>
+        }
+      </div>
+      <div class="stack" style="margin-top:10px;gap:6px">
+        @if (t.scheduleId) { <label class="checkbox"><input type="checkbox" [checked]="applyToSchedule()" (change)="setApplyToSchedule($event)" /> Закрепить объект за расписанием (длительное назначение)</label> }
+        @if (t.releaseId) { <label class="checkbox"><input type="checkbox" [checked]="applyToRelease()" (change)="setApplyToRelease($event)" /> Назначить на весь выпуск</label> }
+      </div>
+    }
+    <div modal-foot>
+      <button class="btn btn-ghost" type="button" (click)="assignTrip.set(null)">Отмена</button>
+      <button class="btn btn-danger" type="button" (click)="assignObject(null)">Снять объект</button>
+      <button class="btn btn-primary" type="button" [disabled]="assignLoading() || assignSaving()" (click)="assignObject(assignObjectId())">{{ assignSaving() ? 'Назначаем…' : 'Применить' }}</button>
+    </div>
+  </app-modal>
+}
+
+@if (details(); as d) {
+  <app-modal [title]="'Рейс ' + d.trip.routeNumber + ' · ' + d.trip.routeName" [wide]="true" (closed)="details.set(null)">
+    <div class="row between" style="margin-bottom:12px">
+      <div class="row">
+        <span class="badge" [class.badge-green]="d.trip.status === 1" [class.badge-blue]="d.trip.status === 0" [class.badge-slate]="d.trip.status === 2" [class.badge-red]="d.trip.status === 3">{{ statusLabel(d.trip.status) }}</span>
+        @if (d.trip.objectId) { <span class="chip">{{ d.trip.objectName }}</span> } @else { <span class="badge badge-red">Без объекта</span> }
+        @if (d.trip.result) { <span class="badge badge-slate">{{ resultLabel(d.trip.result) }}</span> }
+      </div>
+      <span class="small muted">{{ d.trip.plannedStartUtc | date:'dd.MM.yyyy HH:mm' }} – {{ d.trip.plannedEndUtc | date:'HH:mm' }}</span>
+    </div>
+    <div class="table-wrap" style="max-height:260px">
+      <table class="table">
+        <thead><tr><th>Остановка</th><th>План</th><th>Факт</th><th>Отклонение</th><th>Статус</th></tr></thead>
+        <tbody>
+          @for (s of d.stops; track s.id) {
+            <tr>
+              <td><span class="muted tiny">{{ s.position + 1 }}</span> {{ s.stopName }}</td>
+              <td>{{ s.plannedUtc | date:'HH:mm' }}</td>
+              <td>{{ s.actualEntryUtc ? (s.actualEntryUtc | date:'HH:mm') : '—' }}</td>
+              <td>@if (s.deviationMinutes !== null) { <span [class.late]="s.deviationMinutes > 0">{{ s.deviationMinutes | number:'1.0-1' }} мин</span> } @else { — }</td>
+              <td><span class="badge" [class.badge-green]="s.status === 'visited'" [class.badge-amber]="s.status === 'skipped'" [class.badge-slate]="s.status === 'pending'">{{ s.status === 'visited' ? 'Посещена' : s.status === 'skipped' ? 'Пропущена' : 'Ожидается' }}</span></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (d.events.length > 0) {
+      <div class="divider"></div>
+      <div class="timeline" style="max-height:200px;overflow:auto">
+        @for (e of d.events; track e.id) {
+          <div class="timeline-item">
+            <div class="small"><b>{{ eventLabel(e.tp) }}</b> @if (e.stopName) { · {{ e.stopName }} }</div>
+            <div class="tiny muted">{{ e.timestampUtc | date:'dd.MM.yyyy HH:mm:ss' }} · {{ e.message }}</div>
+          </div>
+        }
+      </div>
+    }
+    <div modal-foot>
+      <button class="btn btn-ghost" type="button" (click)="details.set(null)">Закрыть</button>
+    </div>
+  </app-modal>
+}

@@ -1,0 +1,8 @@
+<div class="toast-stack">
+  @for (t of toast.items(); track t.id) {
+    <div class="toast {{ t.type }}">
+      <span>{{ t.text }}</span>
+      <button type="button" (click)="toast.dismiss(t.id)" aria-label="Закрыть">×</button>
+    </div>
+  }
+</div>

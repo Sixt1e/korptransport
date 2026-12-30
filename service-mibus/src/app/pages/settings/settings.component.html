@@ -1,0 +1,69 @@
+<div class="page-head">
+  <div>
+    <h1>Настройки пользователя</h1>
+    <p>Профиль, выбранное депо, отображение и параметры слежения.</p>
+  </div>
+</div>
+
+<div class="grid grid-2" style="align-items:start">
+  <div class="card">
+    <div class="card-header"><h2>Профиль</h2></div>
+    <div class="card-body">
+      <div class="row" style="margin-bottom:14px">
+        <div class="avatar" style="width:48px;height:48px;font-size:17px">{{ initials() }}</div>
+        <div>
+          <div class="strong">{{ auth.me()?.name }}</div>
+          <div class="small muted">{{ auth.me()?.login }} · {{ roleLabel(auth.me()?.role) }}</div>
+        </div>
+      </div>
+      <div class="field"><label class="label">Депо (при нескольких доступных)</label>
+        <select class="select" [ngModel]="selectedDepotId()" (ngModelChange)="selectDepot($event)">
+          @for (d of auth.depots(); track d.id) { <option [ngValue]="d.id">{{ d.name }}</option> }
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="field"><label class="label">Язык</label>
+          <select class="select" [ngModel]="language()" (ngModelChange)="language.set($event)"><option value="ru">Русский</option><option value="en">English</option></select>
+        </div>
+        <div class="field"><label class="label">Формат даты</label>
+          <select class="select" [ngModel]="dateFormat()" (ngModelChange)="dateFormat.set($event)">
+            <option value="dd.MM.yyyy">ДД.ММ.ГГГГ</option><option value="yyyy-MM-dd">ГГГГ-ММ-ДД</option><option value="MM/dd/yyyy">ММ/ДД/ГГГГ</option>
+          </select>
+        </div>
+      </div>
+      <div class="row" style="gap:14px">
+        <label class="checkbox"><input type="checkbox" [checked]="tooltips()" (change)="tooltips.set($any($event.target).checked)" /> Подсказки</label>
+        <label class="checkbox"><input type="checkbox" [checked]="developerMode()" (change)="developerMode.set($any($event.target).checked)" /> Режим разработчика (ID)</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2>Слежение и уведомления</h2>@if (!auth.canTracking()) { <span class="badge badge-amber">Нужно право Tracking</span> }</div>
+    <div class="card-body">
+      <div class="form-row">
+        <div class="field"><label class="label">Допустимое отклонение, минут</label>
+          <input class="input" type="number" min="0" max="120" [ngModel]="deviationMinutes()" (ngModelChange)="deviationMinutes.set(+$event)" [disabled]="!auth.canTracking()" />
+        </div>
+        <div class="field"><label class="label">Неактуальность данных, минут</label>
+          <input class="input" type="number" min="1" max="240" [ngModel]="staleMinutes()" (ngModelChange)="staleMinutes.set(+$event)" [disabled]="!auth.canTracking()" />
+        </div>
+      </div>
+      <div class="field"><label class="label">Порог выполнения рейса, % посещённых остановок</label>
+        <input class="input" type="number" min="0" max="100" [ngModel]="completionThreshold()" (ngModelChange)="completionThreshold.set(+$event)" [disabled]="!auth.canTracking()" />
+      </div>
+      <div class="field"><label class="label">Типы уведомлений</label>
+        <div class="chips">
+          @for (e of eventTypes; track e.bit) {
+            <label class="checkbox" style="border:1px solid var(--border);border-radius:999px;padding:4px 10px">
+              <input type="checkbox" [checked]="hasBit(notificationMask(), e.bit)" (change)="toggleNotification(e.bit, $event)" [disabled]="!auth.canTracking()" /> {{ e.label }}
+            </label>
+          }
+        </div>
+      </div>
+      <label class="checkbox" style="margin-bottom:14px"><input type="checkbox" [checked]="inAppNotifications()" (change)="inAppNotifications.set($any($event.target).checked)" [disabled]="!auth.canTracking()" /> Уведомления в навигационной панели</label>
+      <div class="info-box">Настройки слежения сохраняются только при наличии права Tracking в выбранном депо.</div>
+      <button class="btn btn-primary" type="button" [disabled]="saving()" (click)="save()">{{ saving() ? 'Сохранение…' : 'Сохранить настройки' }}</button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,64 @@
+<div class="login-page">
+  <section class="login-hero">
+    <div class="login-brand">
+      <div class="brand-mark" style="width:48px;height:48px;font-size:18px">КТ</div>
+      <div>
+        <div style="font-weight:800;font-size:18px;color:#fff">КорпТранспорт</div>
+        <div style="font-size:11px;color:#94a3b8;letter-spacing:.08em;text-transform:uppercase">NimBus-совместимая платформа</div>
+      </div>
+    </div>
+    <div class="login-hero-text">
+      <div class="eyebrow">Диспетчеризация пассажирского транспорта</div>
+      <h1>Планирование, рейсы и контроль<br />в одном окне</h1>
+      <p>Маршруты и расписания, выпуски, онлайн-слежение за выполнением рейсов, отчёты и публичный локатор для пассажиров.</p>
+    </div>
+    <div class="login-features">
+      <div class="login-feature"><span class="feature-icon"><app-icon name="tracking" [size]="18" /></span><div><b>Онлайн 2.0</b><div>Слежение, отклонения от расписания, уведомления</div></div></div>
+      <div class="login-feature"><span class="feature-icon"><app-icon name="routes" [size]="18" /></span><div><b>Маршруты и выпуски</b><div>Расписания, кольца, схемы действия, группы маршрутов</div></div></div>
+      <div class="login-feature"><span class="feature-icon"><app-icon name="reports" [size]="18" /></span><div><b>Отчёты и локатор</b><div>CSV/XLSX, карта рейса, публичные ссылки</div></div></div>
+    </div>
+    <div class="login-foot">Демо-стенд · .NET 9 + PostgreSQL + Angular · симулятор GlonassSoft</div>
+  </section>
+
+  <section class="login-form-wrap">
+    <div class="login-card">
+      <div class="eyebrow" style="color:var(--primary)">Добро пожаловать</div>
+      <h1 style="font-size:28px;margin-bottom:6px">Вход в систему</h1>
+      <p class="muted" style="margin-top:0;margin-bottom:24px">Используйте учётную запись диспетчера или администратора депо.</p>
+
+      <form (ngSubmit)="submit()">
+        <div class="field">
+          <label class="label" for="login">Логин</label>
+          <input id="login" class="input" name="login" [(ngModel)]="credentials.login" autocomplete="username" placeholder="spb" />
+        </div>
+        <div class="field">
+          <label class="label" for="password">Пароль</label>
+          <input id="password" class="input" name="password" type="password" [(ngModel)]="credentials.password" autocomplete="current-password" placeholder="••••••••" />
+        </div>
+        @if (error()) {
+          <div class="login-error">{{ error() }}</div>
+        }
+        <button type="submit" class="btn btn-primary" style="width:100%;padding:11px 16px;margin-top:6px" [disabled]="loading()">
+          {{ loading() ? 'Входим…' : 'Войти' }}
+        </button>
+      </form>
+
+      <div class="demo-divider"><span>демо-доступы</span></div>
+      <div class="demo-buttons">
+        <button type="button" class="demo-btn" (click)="demo('spb','spb123')">
+          <b>Главный диспетчер</b><span>spb / spb123</span>
+        </button>
+        <button type="button" class="demo-btn" (click)="demo('dispatcher','dispatcher123')">
+          <b>Диспетчер</b><span>dispatcher / dispatcher123</span>
+        </button>
+        <button type="button" class="demo-btn" (click)="demo('admin','admin123')">
+          <b>Администратор сервиса</b><span>admin / admin123</span>
+        </button>
+      </div>
+      <div class="tiny muted" style="margin-top:18px;line-height:1.5">
+        API-документация: <a [href]="swagger" target="_blank" rel="noopener">Swagger UI</a><br />
+        Публичный локатор: <a routerLink="/locator/spb-center" style="pointer-events:auto">/locator/spb-center</a>
+      </div>
+    </div>
+  </section>
+</div>

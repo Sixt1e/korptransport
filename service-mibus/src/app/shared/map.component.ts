@@ -22,11 +22,8 @@ export interface MapVehicle {
   selector: 'app-map',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<div class="map" #map></div>`,
-  styles: [`
-    :host { display: block; height: 100%; min-height: 360px; }
-    .map { width: 100%; height: 100%; min-height: 360px; min-height: 360px; }
-  `]
+  templateUrl: './map.component.html',
+  styleUrl: './map.component.css'
 })
 export class MapComponent implements AfterViewInit, OnDestroy {
   readonly stops = input<MapStop[]>([]);

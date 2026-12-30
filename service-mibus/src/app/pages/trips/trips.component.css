@@ -1,0 +1,5 @@
+.trip-card { border: 1px solid #e8eef7; border-radius: 12px; padding: 12px; cursor: pointer; background: #fff; transition: all .15s; }
+.trip-card:hover { border-color: #bfdbfe; box-shadow: 0 8px 22px rgba(37,99,235,.08); }
+.trip-card.cancelled { opacity: .62; background: #fafafa; }
+.late { color: var(--danger); font-weight: 700; }
+.progress { min-width: 60px; }

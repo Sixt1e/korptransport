@@ -1,0 +1,111 @@
+<div class="locator-page">
+  <header class="locator-header">
+    <div class="row">
+      <div class="brand-mark" style="width:38px;height:38px;font-size:14px">КТ</div>
+      <div>
+        <div class="locator-title">{{ meta()?.title || 'Локатор' }}</div>
+        <div class="locator-sub">{{ meta()?.depotName }} · обновление каждые 3 с @if (meta()?.routeGroupName) { · {{ meta()!.routeGroupName }} }</div>
+      </div>
+    </div>
+    <div class="row">
+      <a class="btn btn-sm btn-soft" routerLink="/login"><app-icon name="arrow" [size]="15" /> Войти в систему</a>
+    </div>
+  </header>
+
+  @if (meta(); as m) {
+    <div class="locator-body">
+      <div class="locator-map">
+        <app-map [stops]="mapStops()" [lines]="mapLines()" [vehicles]="mapVehicles()"
+                 [selectedStopId]="selectedStop()?.id ?? null" [autoFit]="true"
+                 (stopClick)="onStopClick($event)" (vehicleClick)="onVehicleClick($event)" />
+      </div>
+
+      <aside class="locator-panel" [class.collapsed]="collapsed()">
+        <div class="locator-panel-head">
+          <b>{{ collapsed() ? 'Поиск' : selectedRoute() ? 'Маршрут' : selectedStop() ? 'Остановка' : 'Поиск по транспорту' }}</b>
+          <button class="btn-icon" type="button" (click)="collapsed.set(!collapsed())" [title]="collapsed() ? 'Развернуть' : 'Свернуть'">
+            <app-icon [name]="collapsed() ? 'chevron-down' : 'chevron-left'" [size]="16" />
+          </button>
+        </div>
+        @if (!collapsed()) {
+          @if (selectedRoute(); as rd) {
+            <div class="locator-panel-body">
+              <button class="btn btn-sm btn-ghost" type="button" (click)="clearRoute()">← Назад к поиску</button>
+              <div class="route-head">
+                <span class="badge" [style.background]="typeColor(rd.route.transportType) + '18'" [style.color]="typeColor(rd.route.transportType)">{{ typeLabel(rd.route.transportType) }}</span>
+                <h2>{{ rd.route.number }}</h2>
+              </div>
+              <div class="small muted" style="margin-bottom:10px">{{ rd.route.name }}</div>
+              <div class="small muted" style="margin-bottom:8px">Ближайшее и следующее прибытие:</div>
+              <div class="route-stops">
+                @for (s of rd.stops; track s.position) {
+                  <div class="route-stop">
+                    <div class="route-stop-name"><span class="muted tiny">{{ s.position + 1 }}</span> {{ s.name }}</div>
+                    <div class="route-stop-times">
+                      @if (s.next) {
+                        <span class="arrival"><b>{{ s.next.text }}</b> · {{ s.next.objectName }}@if (s.next.deviationMinutes !== null && s.next.deviationMinutes !== 0) { <span class="muted"> ({{ s.next.deviationMinutes > 0 ? '+' : '' }}{{ s.next.deviationMinutes }} мин)</span> }</span>
+                      } @else { <span class="muted small">Нет данных</span> }
+                      @if (s.following) { <span class="arrival following">следующее: {{ s.following.text }} · {{ s.following.objectName }}</span> }
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          } @else if (selectedStop(); as stop) {
+            <div class="locator-panel-body">
+              <button class="btn btn-sm btn-ghost" type="button" (click)="clearStop()">← Назад к поиску</button>
+              <h2 style="margin-top:8px">{{ stop.name }}</h2>
+              <div class="small muted">{{ stop.description }}</div>
+              <div class="divider"></div>
+              <div class="small muted" style="margin-bottom:8px">Маршруты через остановку ({{ stopRoutes().length }})</div>
+              <div class="stack">
+                @for (r of stopRoutes(); track r.id) {
+                  <button class="btn" type="button" style="justify-content:space-between" (click)="openRoute(r.id)">
+                    <span><b>{{ r.number }}</b> · {{ r.name }}</span>
+                    <span class="muted small">{{ typeLabel(r.transportType) }} →</span>
+                  </button>
+                } @empty { <div class="empty small">Маршрутов нет</div> }
+              </div>
+            </div>
+          } @else {
+            <div class="locator-panel-body">
+              <div class="pill-tabs" style="width:100%;margin-bottom:10px">
+                <button type="button" class="pill-tab" [class.active]="searchTab() === 'stops'" (click)="searchTab.set('stops')">Остановки</button>
+                <button type="button" class="pill-tab" [class.active]="searchTab() === 'routes'" (click)="searchTab.set('routes')">Маршруты</button>
+              </div>
+              <div class="search" style="margin-bottom:10px">
+                <input class="input" placeholder="Поиск" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+              </div>
+              <div class="search-results">
+                @if (searchTab() === 'stops') {
+                  @for (s of filteredStops(); track s.id) {
+                    <button class="search-item" type="button" (click)="selectStop(s)">
+                      <span class="search-dot" [style.background]="typeColorByMask(s.typesMask)"></span>
+                      <span class="grow"><b>{{ s.name }}</b><small>{{ s.description }}</small></span>
+                    </button>
+                  } @empty { <div class="empty small">Остановки не найдены</div> }
+                } @else {
+                  @for (r of filteredRoutes(); track r.id) {
+                    <button class="search-item" type="button" (click)="openRoute(r.id)">
+                      <span class="badge" [style.background]="typeColor(r.transportType) + '18'" [style.color]="typeColor(r.transportType)">{{ r.number }}</span>
+                      <span class="grow"><b>{{ r.name }}</b><small>{{ typeLabel(r.transportType) }} · {{ r.stopsCount }} ост.</small></span>
+                      <span class="muted">→</span>
+                    </button>
+                  } @empty { <div class="empty small">Маршруты не найдены</div> }
+                }
+              </div>
+            </div>
+          }
+        }
+      </aside>
+    </div>
+  } @else if (notFound()) {
+    <div class="locator-not-found">
+      <div class="brand-mark" style="width:48px;height:48px">КТ</div>
+      <h1>Ссылка локатора не найдена</h1>
+      <p class="muted">Ссылка удалена или недоступна. Попробуйте открыть <a routerLink="/locator/spb-center">демо-локатор</a>.</p>
+    </div>
+  } @else {
+    <div class="locator-not-found"><div class="spinner"></div><p class="muted">Загружаем локатор…</p></div>
+  }
+</div>

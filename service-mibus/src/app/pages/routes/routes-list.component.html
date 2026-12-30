@@ -1,0 +1,310 @@
+<div class="page-head">
+  <div>
+    <h1>Маршруты и выпуски</h1>
+    <p>Планирование маршрутов, расписаний и выпусков. Новый маршрут создаётся выключенным.</p>
+  </div>
+  <div class="row">
+    @if (view() === 'routes' && canEdit()) {
+      <button class="btn btn-primary" type="button" (click)="openCreate()"><app-icon name="plus" /> Создать маршрут</button>
+    }
+  </div>
+</div>
+
+<div class="tabs">
+  <button type="button" class="tab" [class.active]="view() === 'routes'" (click)="view.set('routes')">Маршруты</button>
+  <button type="button" class="tab" [class.active]="view() === 'releases'" (click)="view.set('releases')">Выпуски</button>
+</div>
+
+@if (view() === 'routes') {
+  <div class="toolbar">
+    <div class="pill-tabs">
+      @for (tab of typeTabs; track tab.label) {
+        <button type="button" class="pill-tab" [class.active]="typeFilter() === tab.value" (click)="setType(tab.value)">{{ tab.label }}</button>
+      }
+    </div>
+    <div class="search">
+      <input class="input" placeholder="Поиск по номеру, имени или описанию" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+    </div>
+    <div class="grow"></div>
+    @if (selectionMode()) {
+      <span class="muted small">Выбрано: {{ selectedIds().size }}</span>
+      <button class="btn btn-sm" type="button" (click)="toggleAllSelection()">{{ allSelected() ? 'Снять все' : 'Выделить все' }}</button>
+      <button class="btn btn-sm" type="button" (click)="bulkEnable(true)">Включить</button>
+      <button class="btn btn-sm" type="button" (click)="bulkEnable(false)">Выключить</button>
+      <button class="btn btn-sm" type="button" (click)="openBind()">Привязать объекты</button>
+      <button class="btn btn-sm btn-danger" type="button" [disabled]="selectedIds().size === 0" (click)="bulkDelete()">Удалить</button>
+      <button class="btn btn-sm btn-ghost" type="button" (click)="exitSelection()">Отмена</button>
+    } @else {
+      @if (canEdit()) {
+        <button class="btn btn-sm btn-ghost" type="button" (click)="startSelection()"><app-icon name="trips" [size]="15" /> Выбрать</button>
+      }
+    }
+  </div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            @if (selectionMode()) { <th style="width:36px"></th> }
+            <th>Номер</th>
+            <th>Название</th>
+            <th>Тип</th>
+            <th>Расписаний</th>
+            <th>Объектов</th>
+            <th>Изменён</th>
+            <th>Статус</th>
+            <th class="right">Действия</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading()) {
+            @for (i of [1,2,3]; track i) { <tr><td colspan="9"><div class="skeleton" style="height:26px"></div></td></tr> }
+          } @else {
+            @for (r of routes(); track r.id) {
+              <tr [class.selected]="selectedIds().has(r.id)" (click)="openRoute(r)">
+                @if (selectionMode()) {
+                  <td (click)="$event.stopPropagation()">
+                    <input type="checkbox" style="width:15px;height:15px;accent-color:var(--primary)" [checked]="selectedIds().has(r.id)" (change)="toggleSelection(r.id, $event)" />
+                  </td>
+                }
+                <td><a class="strong" [routerLink]="['/routes', r.id]" (click)="$event.stopPropagation()">{{ r.number }}</a></td>
+                <td>
+                  <div class="strong">{{ r.name }}</div>
+                  @if (r.description) { <div class="small muted">{{ r.description }}</div> }
+                </td>
+                <td><span class="badge" [style.background]="typeColor(r.transportType) + '18'" [style.color]="typeColor(r.transportType)">{{ typeLabel(r.transportType) }}</span></td>
+                <td>{{ r.schedulesCount }}</td>
+                <td>{{ r.boundObjectsCount }}</td>
+                <td class="nowrap small muted">{{ r.updatedAtUtc | date:'dd.MM.yyyy HH:mm' }}</td>
+                <td>
+                  @if (r.isEnabled) { <span class="badge badge-green">Включён</span> }
+                  @else { <span class="badge badge-slate">Выключен</span> }
+                  @if (r.isRing) { <span class="badge badge-violet" style="margin-left:4px">Кольцо</span> }
+                  @if (r.autoAssign) { <span class="badge badge-blue" style="margin-left:4px">Авто</span> }
+                </td>
+                <td class="actions" (click)="$event.stopPropagation()">
+                  @if (canEdit()) {
+                    <button class="btn btn-sm" type="button" (click)="toggleEnabled(r)">{{ r.isEnabled ? 'Выключить' : 'Включить' }}</button>
+                    <button class="btn-icon" type="button" title="Копировать" (click)="copyRoute(r)"><app-icon name="copy" [size]="15" /></button>
+                    <button class="btn-icon" type="button" title="Удалить" (click)="deleteRoute(r)"><app-icon name="trash" [size]="15" /></button>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="9"><div class="empty">Маршруты не найдены</div></td></tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+} @else {
+  <div class="toolbar">
+    <div class="pill-tabs">
+      @for (tab of typeTabs; track tab.label) {
+        <button type="button" class="pill-tab" [class.active]="typeFilter() === tab.value" (click)="setType(tab.value)">{{ tab.label }}</button>
+      }
+    </div>
+    <div class="search">
+      <input class="input" placeholder="Поиск комплексного маршрута" [ngModel]="releaseSearch()" (ngModelChange)="releaseSearch.set($event)" />
+    </div>
+  </div>
+  @if (complexLoading()) {
+    <div class="grid grid-3">@for (i of [1,2,3]; track i) { <div class="card card-pad"><div class="skeleton" style="height:90px"></div></div> }</div>
+  } @else if (complexRoutes().length === 0) {
+    <div class="card"><div class="empty">Комплексные маршруты не найдены</div></div>
+  } @else {
+    <div class="grid grid-3">
+      @for (c of complexRoutes(); track c.number + '-' + c.transportType) {
+        <div class="card card-pad">
+          <div class="row between">
+            <div class="row">
+              <span class="badge" [style.background]="typeColor(c.transportType) + '18'" [style.color]="typeColor(c.transportType)">{{ typeLabel(c.transportType) }}</span>
+              <h2 style="font-size:22px">{{ c.number }}</h2>
+            </div>
+            <button class="btn btn-sm btn-soft" type="button" (click)="openComplex(c)">Выпуски →</button>
+          </div>
+          <div class="small muted" style="margin-top:8px;min-height:34px">{{ c.routeNames.join(' · ') }}</div>
+          <div class="divider"></div>
+          <div class="row between">
+            <span class="small muted">Маршрутов: <b>{{ c.routeIds.length }}</b></span>
+            <span class="small muted">Расписаний: <b>{{ c.schedulesCount }}</b></span>
+            <span class="small muted">Выпусков: <b>{{ c.releasesCount }}</b></span>
+          </div>
+        </div>
+      }
+    </div>
+  }
+}
+
+@if (createOpen()) {
+  <app-modal title="Создание маршрута" [wide]="true" (closed)="createOpen.set(false)">
+    <div class="form-row">
+      <div class="field">
+        <label class="label">Тип транспорта</label>
+        <select class="select" [ngModel]="createType()" (ngModelChange)="setCreateType($event)">
+          <option [ngValue]="1">Автобус</option>
+          <option [ngValue]="2">Троллейбус</option>
+          <option [ngValue]="3">Трамвай</option>
+          <option [ngValue]="4">Маршрутное такси</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="label">Номер * (1–8 символов)</label>
+        <input class="input" [ngModel]="createNumber()" (ngModelChange)="createNumber.set($event)" placeholder="24" maxlength="8" />
+      </div>
+      <div class="field">
+        <label class="label">Описание</label>
+        <input class="input" [ngModel]="createDescription()" (ngModelChange)="createDescription.set($event)" placeholder="Необязательно" />
+      </div>
+    </div>
+    <div class="row between" style="margin-bottom:8px">
+      <span class="muted small">Выберите остановки (2–100). Тип транспорта определяет доступные остановки.</span>
+      <label class="checkbox"><input type="checkbox" [checked]="createRing()" (change)="setCreateRing($event)" /> Кольцевой маршрут</label>
+    </div>
+    <div class="grid grid-2" style="gap:12px">
+      <div>
+        <div class="field"><input class="input" placeholder="Поиск остановки" [ngModel]="createStopSearch()" (ngModelChange)="createStopSearch.set($event)" /></div>
+        <div style="max-height:300px;overflow:auto;border:1px solid var(--border);border-radius:10px">
+          @if (createStopsLoading()) { <div class="empty">Загружаем…</div> }
+          @for (s of availableCreateStops(); track s.id) {
+            <div class="list-item" (click)="addCreateStop(s)" style="padding:8px 11px">
+              <div class="row">
+                <span class="type-dot" [style.background]="stopColor(s.typesMask)"></span>
+                <span class="grow small">{{ s.name }}</span>
+                <span class="muted">＋</span>
+              </div>
+            </div>
+          } @empty {
+            <div class="empty small">Нет доступных остановок</div>
+          }
+        </div>
+      </div>
+      <div>
+        <div class="field"><span class="label">Остановки маршрута ({{ createSelected().length }})</span></div>
+        <div style="max-height:342px;overflow:auto;border:1px solid var(--border);border-radius:10px">
+          @for (s of createSelected(); track s.id; let i = $index) {
+            <div class="list-item" style="padding:7px 10px">
+              <div class="row">
+                <span class="strong small" style="width:20px">{{ i + 1 }}</span>
+                <span class="grow small">{{ s.name }}</span>
+                <button class="btn-icon" type="button" (click)="moveCreateStop(i, -1)" [disabled]="i === 0">↑</button>
+                <button class="btn-icon" type="button" (click)="moveCreateStop(i, 1)" [disabled]="i === createSelected().length - 1">↓</button>
+                <button class="btn-icon" type="button" (click)="removeCreateStop(i)">×</button>
+              </div>
+            </div>
+          } @empty {
+            <div class="empty small">Добавьте остановки из левого списка</div>
+          }
+        </div>
+      </div>
+    </div>
+    <div modal-foot>
+      <button class="btn btn-ghost" type="button" (click)="createOpen.set(false)">Отмена</button>
+      <button class="btn btn-primary" type="button" [disabled]="creating() || createSelected().length < 2" (click)="saveCreate()">{{ creating() ? 'Создаём…' : 'Создать маршрут' }}</button>
+    </div>
+  </app-modal>
+}
+
+@if (bindOpen()) {
+  <app-modal title="Массовая привязка объектов" (closed)="bindOpen.set(false)">
+    <p class="muted small">Привязка заменит прежние привязки у выбранных маршрутов ({{ selectedIds().size }}). Без привязки все доступные объекты равноправны.</p>
+    <div class="field"><label class="label">Объекты</label>
+      <div style="max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:10px">
+        @for (o of bindData()?.objects ?? []; track o.id) {
+          <label class="kml-row"><input type="checkbox" [checked]="bindSelectedObjects().has(o.id)" (change)="toggleBindObject(o.id, $event)" /> <span>{{ o.name }}</span></label>
+        } @empty { <div class="empty small">Объекты не найдены</div> }
+      </div>
+    </div>
+    <div class="field"><label class="label">Группы</label>
+      <div style="border:1px solid var(--border);border-radius:10px">
+        @for (g of bindData()?.groups ?? []; track g.id) {
+          <label class="kml-row"><input type="checkbox" [checked]="bindSelectedGroups().has(g.id)" (change)="toggleBindGroup(g.id, $event)" /> <span>{{ g.name }}</span></label>
+        } @empty { <div class="empty small">Группы не найдены</div> }
+      </div>
+    </div>
+    <div modal-foot>
+      <button class="btn btn-ghost" type="button" (click)="bindOpen.set(false)">Отмена</button>
+      <button class="btn btn-primary" type="button" (click)="saveBind()">Привязать</button>
+    </div>
+  </app-modal>
+}
+
+@if (selectedComplex(); as c) {
+  <app-modal [title]="releaseForm() ? 'Выпуск' : 'Выпуски — ' + c.number + ' (' + typeLabel(c.transportType) + ')'" [wide]="true" (closed)="closeComplex()">
+    @if (releaseForm(); as f) {
+      <div class="form-row">
+        <div class="field"><label class="label">Номер выпуска * (≤ 8 символов)</label><input class="input" [(ngModel)]="f.number" maxlength="8" /></div>
+        <div class="field"><label class="label">Схема действия</label>
+          <select class="select" [ngModel]="f.schemeId" (ngModelChange)="onReleaseSchemeChange($event)">
+            <option [ngValue]="null">Без схемы</option>
+            @for (s of complexSchemes(); track s.id) { <option [ngValue]="s.id">{{ s.name }}</option> }
+          </select>
+        </div>
+      </div>
+      <p class="muted small">Выберите последовательные расписания. Они должны иметь единую схему действия и не пересекаться по времени.</p>
+      <div style="max-height:360px;overflow:auto;border:1px solid var(--border);border-radius:10px">
+        @for (opt of releaseScheduleOptions(); track opt.schedule.id) {
+          <label class="kml-row">
+            <input type="checkbox" [checked]="f.scheduleIds.has(opt.schedule.id)" (change)="toggleReleaseSchedule(opt.schedule.id, $event)" />
+            <span class="grow"><b>{{ opt.routeName }}</b> · {{ scheduleStart(opt.schedule) }}</span>
+            <span class="muted small">{{ opt.schedule.stops.length }} ост. · {{ opt.schedule.type === 'relative' ? 'относительное' : 'по времени' }}</span>
+          </label>
+        } @empty {
+          <div class="empty small">Нет расписаний с выбранной схемой</div>
+        }
+      </div>
+      <div class="row between" style="margin-top:10px">
+        <span class="muted small">Выбрано расписаний: <b>{{ f.scheduleIds.size }}</b></span>
+        <div class="row">
+          <button class="btn btn-ghost" type="button" (click)="releaseForm.set(null)">← К списку выпусков</button>
+          <button class="btn btn-primary" type="button" (click)="saveReleaseForm()" [disabled]="f.scheduleIds.size === 0 || releaseSaving()">{{ f.id ? 'Сохранить' : 'Создать выпуск' }}</button>
+        </div>
+      </div>
+    } @else {
+      <div class="row between" style="margin-bottom:10px">
+        <span class="muted small">Расписаний в комплексном маршруте: <b>{{ complexSchedules().length }}</b>. Выпуск объединяет расписания в цепочку для одного объекта.</span>
+        @if (canEdit()) {
+          <button class="btn btn-primary btn-sm" type="button" (click)="openCreateRelease()"><app-icon name="plus" [size]="15" /> Создать выпуск</button>
+        }
+      </div>
+      @if (complexLoading()) {
+        <div class="skeleton" style="height:80px"></div>
+      } @else if (complexReleases().length === 0) {
+        <div class="empty">Выпусков пока нет</div>
+      } @else {
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Номер</th><th>Схема</th><th>Расписания</th><th>Объект</th><th></th></tr></thead>
+            <tbody>
+              @for (r of complexReleases(); track r.id) {
+                <tr>
+                  <td class="strong">{{ r.number }}</td>
+                  <td>{{ r.schemeName || 'Без схемы' }}</td>
+                  <td>
+                    <div class="chips">
+                      @for (s of r.schedules; track s.id) { <span class="chip">{{ scheduleStart(s) }} · {{ s.stops.length }} ост.</span> }
+                    </div>
+                  </td>
+                  <td>
+                    <select class="select input-sm" [value]="r.objectId ?? ''" (change)="setReleaseObject(r, $event)">
+                      <option value="">Без объекта</option>
+                      @for (o of releaseObjectOptions(); track o.id) { <option [value]="o.id">{{ o.name }}</option> }
+                    </select>
+                  </td>
+                  <td class="actions">
+                    @if (canEdit()) {
+                      <button class="btn-icon" type="button" title="Редактировать" (click)="openEditRelease(r)"><app-icon name="edit" [size]="15" /></button>
+                      <button class="btn-icon" type="button" title="Удалить" (click)="deleteRelease(r)"><app-icon name="trash" [size]="15" /></button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  </app-modal>
+}

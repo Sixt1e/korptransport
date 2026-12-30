@@ -1,0 +1,301 @@
+@if (route(); as r) {
+  <div class="page-head">
+    <div>
+      <div class="row" style="margin-bottom:6px">
+        <a routerLink="/routes" class="small">← Маршруты</a>
+        <span class="muted small">/</span>
+        <span class="muted small">{{ r.number }}</span>
+      </div>
+      <div class="row" style="gap:10px">
+        <h1>{{ r.number }} — {{ r.name }}</h1>
+        <span class="badge" [style.background]="typeColor(r.transportType) + '18'" [style.color]="typeColor(r.transportType)">{{ typeLabel(r.transportType) }}</span>
+        @if (r.isRing) { <span class="badge badge-violet">Кольцевой</span> }
+        @if (r.autoAssign) { <span class="badge badge-blue">Автоназначение</span> }
+        @if (r.isEnabled) { <span class="badge badge-green">Включён</span> } @else { <span class="badge badge-slate">Выключен</span> }
+        @if (!canEdit()) { <span class="badge badge-amber">Только просмотр</span> }
+      </div>
+      <p>Маршрут {{ r.number }} · обновлён {{ r.updatedAtUtc | date:'dd.MM.yyyy HH:mm' }}</p>
+    </div>
+    <div class="row">
+      @if (canEdit()) {
+        <button class="btn" type="button" (click)="toggleEnabled()">{{ r.isEnabled ? 'Выключить маршрут' : 'Включить маршрут' }}</button>
+      }
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button type="button" class="tab" [class.active]="tab() === 'stops'" (click)="tab.set('stops')">Остановки</button>
+    <button type="button" class="tab" [class.active]="tab() === 'schedules'" (click)="tab.set('schedules')">
+      Расписания <span class="badge badge-slate" style="margin-left:4px">{{ schedules().length }}</span>
+    </button>
+    <button type="button" class="tab" [class.active]="tab() === 'objects'" (click)="tab.set('objects')">Объекты</button>
+    <button type="button" class="tab" [class.active]="tab() === 'properties'" (click)="tab.set('properties')">Свойства</button>
+  </div>
+
+  @if (tab() === 'stops') {
+    <div class="toolbar">
+      <button class="btn btn-primary" type="button" [disabled]="!canEdit() || !stopsDirty() || stopsSaving()" (click)="saveStops()">
+        {{ stopsSaving() ? 'Сохранение…' : 'Сохранить изменения' }}
+      </button>
+      @if (canEdit()) {
+        <button class="btn" type="button" (click)="toggleRing()">{{ r.isRing ? 'Разъединить' : 'Закольцевать' }}</button>
+        <button class="btn" type="button" (click)="openPickerAdd()"><app-icon name="plus" /> Добавить остановку</button>
+      }
+      @if (stopsDirty()) { <span class="badge badge-amber">Есть несохранённые изменения</span> }
+      <span class="muted small">Для замены остановки тип транспорта сохраняется.</span>
+    </div>
+    <div class="grid grid-2" style="align-items:start">
+      <div class="card">
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th style="width:42px">№</th><th>Остановка</th><th>Типы</th><th class="right">Действия</th></tr></thead>
+            <tbody>
+              @for (s of localStops(); track $index; let i = $index) {
+                <tr>
+                  <td class="muted">{{ i + 1 }}</td>
+                  <td>
+                    <div class="strong">{{ s.stopName }}</div>
+                    <div class="small muted">{{ s.stopDescription }}</div>
+                  </td>
+                  <td>
+                    <div class="chips">@for (t of typeLabels(s.typesMask); track t) { <span class="chip">{{ t }}</span> }</div>
+                  </td>
+                  <td class="actions">
+                    @if (canEdit()) {
+                      <button class="btn-icon" type="button" title="Выше" [disabled]="i === 0" (click)="moveStop(i, -1)">↑</button>
+                      <button class="btn-icon" type="button" title="Ниже" [disabled]="i === localStops().length - 1" (click)="moveStop(i, 1)">↓</button>
+                      <button class="btn-icon" type="button" title="Заменить" (click)="openPickerReplace(i)"><app-icon name="edit" [size]="15" /></button>
+                      <button class="btn-icon" type="button" title="Изъять" (click)="removeStop(i)"><app-icon name="trash" [size]="15" /></button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="map-wrap" style="height:440px">
+        <app-map [stops]="mapStops()" [lines]="routeLines()" [autoFit]="true" />
+      </div>
+    </div>
+  }
+
+  @if (tab() === 'schedules') {
+    <div class="toolbar">
+      @if (canEdit()) {
+        <button class="btn btn-primary" type="button" (click)="openScheduleForm()"><app-icon name="plus" /> Добавить расписание</button>
+        <button class="btn" type="button" [disabled]="dirtySchedules().size === 0 || schedulesSaving()" (click)="saveDirtySchedules()">
+          {{ schedulesSaving() ? 'Сохранение…' : 'Сохранить изменения' }}
+        </button>
+        <button class="btn btn-ghost" type="button" [disabled]="dirtySchedules().size === 0" (click)="reloadRoute()">Отменить</button>
+      }
+      @if (selectedSchedules().size > 0) {
+        <span class="badge badge-blue">Выбрано: {{ selectedSchedules().size }}</span>
+        @if (canEdit()) {
+          <button class="btn btn-sm" type="button" (click)="openBulkEdit()">Массово изменить</button>
+          <button class="btn btn-sm btn-danger" type="button" (click)="bulkDeleteSchedules()">Удалить</button>
+        }
+      }
+      @if (dirtySchedules().size > 0) { <span class="badge badge-amber">Несохранённых расписаний: {{ dirtySchedules().size }}</span> }
+      <span class="muted small">Время можно редактировать прямо в таблице. Формат ЧЧ:ММ, для следующего дня — суффикс +1.</span>
+    </div>
+    <div class="card">
+      <div class="table-wrap" style="max-height:calc(100vh - 340px)">
+        <table class="schedule-matrix">
+          <thead>
+            <tr>
+              <th class="sticky-col">Остановка</th>
+              @for (sch of schedules(); track sch.id) {
+                <th>
+                  <div class="row between">
+                    <label class="checkbox" style="gap:4px">
+                      <input type="checkbox" [checked]="selectedSchedules().has(sch.id)" (change)="toggleScheduleSelection(sch.id, $event)" />
+                      <span class="tiny">{{ sch.type === 'relative' ? 'отн.' : 'время' }}</span>
+                    </label>
+                    @if (canEdit()) {
+                      <button class="btn-icon" type="button" title="Свойства" (click)="openScheduleForm(sch)"><app-icon name="edit" [size]="14" /></button>
+                    }
+                  </div>
+                  <div class="strong" style="font-size:13px;margin-top:4px">{{ scheduleStart(sch) }}</div>
+                  <div class="tiny muted">{{ sch.schemeName || 'Ежедневно' }}</div>
+                  <div class="tiny muted">{{ sch.objectName || 'Без объекта' }}</div>
+                  @if (canEdit()) {
+                    <div class="row" style="margin-top:4px;gap:2px">
+                      <button class="btn-icon" type="button" title="Копировать" (click)="copySchedule(sch)"><app-icon name="copy" [size]="13" /></button>
+                      <button class="btn-icon" type="button" title="Удалить" (click)="deleteSchedule(sch)"><app-icon name="trash" [size]="13" /></button>
+                    </div>
+                  }
+                </th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (s of localStops(); track $index; let i = $index) {
+              <tr>
+                <td class="sticky-col">
+                  <span class="muted tiny">{{ i + 1 }}</span> {{ s.stopName }}
+                </td>
+                @for (sch of schedules(); track sch.id) {
+                  <td>
+                    @if (sch.stops[i]; as row) {
+                      <input class="input input-sm schedule-time" [ngModel]="timeText(row)" (change)="onTimeChange(sch, i, $event)"
+                             [disabled]="!canEdit()" [class.invalid]="row.timeMinutes < 0" />
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (schedules().length === 0) { <div class="empty">Расписаний пока нет. Добавьте первое расписание.</div> }
+    </div>
+  }
+
+  @if (tab() === 'objects') {
+    <div class="grid grid-2" style="align-items:start">
+      <div class="card">
+        <div class="card-header"><h2>Привязка объектов</h2>
+          <label class="checkbox" [title]="r.isRing ? 'Недоступно для кольцевых маршрутов' : ''">
+            <input type="checkbox" [checked]="objectAutoAssign()" [disabled]="!canBind() || r.isRing" (change)="setAutoAssign($event)" /> Автоназначение
+          </label>
+        </div>
+        <div class="card-body">
+          <p class="muted small">Без привязки все доступные объекты равноправны. Автоназначение требует привязать более одного объекта и не работает для кольцевых маршрутов.</p>
+          <div class="field"><label class="label">Объекты</label>
+            <div style="max-height:240px;overflow:auto;border:1px solid var(--border);border-radius:10px">
+              @for (o of objectData()?.availableObjects ?? []; track o.id) {
+                <label class="kml-row">
+                  <input type="checkbox" [checked]="objectSelected().has(o.id)" [disabled]="!canBind()" (change)="toggleObject(o.id, $event)" />
+                  <span class="grow">{{ o.name }}</span><span class="tiny muted">{{ o.id }}</span>
+                </label>
+              } @empty { <div class="empty small">Объекты не найдены</div> }
+            </div>
+          </div>
+          <div class="field"><label class="label">Группы</label>
+            <div style="border:1px solid var(--border);border-radius:10px">
+              @for (g of objectData()?.availableGroups ?? []; track g.id) {
+                <label class="kml-row">
+                  <input type="checkbox" [checked]="groupSelected().has(g.id)" [disabled]="!canBind()" (change)="toggleGroup(g.id, $event)" />
+                  <span class="grow">{{ g.name }}</span><span class="tiny muted">{{ g.id }}</span>
+                </label>
+              } @empty { <div class="empty small">Группы не найдены</div> }
+            </div>
+          </div>
+          @if (canBind()) {
+            <button class="btn btn-primary" type="button" [disabled]="objectsSaving()" (click)="saveObjects()">{{ objectsSaving() ? 'Сохранение…' : 'Сохранить привязку' }}</button>
+          } @else { <span class="badge badge-amber">Нужно право привязки объектов</span> }
+        </div>
+      </div>
+      <div class="card card-pad">
+        <h2>Сводка</h2>
+        <div class="divider"></div>
+        <div class="stack">
+          <div class="row between"><span class="muted">Объектов</span><b>{{ objectSelected().size }}</b></div>
+          <div class="row between"><span class="muted">Групп</span><b>{{ groupSelected().size }}</b></div>
+          <div class="row between"><span class="muted">Автоназначение</span><span class="badge" [class.badge-green]="objectAutoAssign()" [class.badge-slate]="!objectAutoAssign()">{{ objectAutoAssign() ? 'Включено' : 'Выключено' }}</span></div>
+          <div class="row between"><span class="muted">Кольцевой маршрут</span><span class="badge" [class.badge-violet]="r.isRing" [class.badge-slate]="!r.isRing">{{ r.isRing ? 'Да' : 'Нет' }}</span></div>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (tab() === 'properties') {
+    <div class="card" style="max-width:720px">
+      <div class="card-header"><h2>Свойства маршрута</h2></div>
+      <div class="card-body">
+        <div class="form-row">
+          <div class="field"><label class="label">Номер *</label><input class="input" [ngModel]="propNumber()" (ngModelChange)="propNumber.set($event)" maxlength="8" [disabled]="!canEdit()" /></div>
+          <div class="field"><label class="label">Тип транспорта</label>
+            <select class="select" [ngModel]="propType()" (ngModelChange)="propType.set($event)" [disabled]="!canEdit()">
+              <option [ngValue]="1">Автобус</option><option [ngValue]="2">Троллейбус</option><option [ngValue]="3">Трамвай</option><option [ngValue]="4">Маршрутное такси</option>
+            </select>
+          </div>
+        </div>
+        <div class="field"><label class="label">Описание</label><input class="input" [ngModel]="propDescription()" (ngModelChange)="propDescription.set($event)" [disabled]="!canEdit()" /></div>
+        <div class="row" style="gap:14px;margin-bottom:14px">
+          <label class="checkbox"><input type="checkbox" [checked]="r.isEnabled" [disabled]="!canEdit()" (change)="setPropEnabled($event)" /> Маршрут включён</label>
+          <label class="checkbox"><input type="checkbox" [checked]="propAutoAssign()" [disabled]="!canEdit() || r.isRing" (change)="setPropAutoAssign($event)" /> Автоназначение объектов</label>
+        </div>
+        @if (canEdit()) { <button class="btn btn-primary" type="button" [disabled]="propsSaving()" (click)="saveProperties()">{{ propsSaving() ? 'Сохранение…' : 'Сохранить свойства' }}</button> }
+      </div>
+    </div>
+  }
+
+  @if (picker(); as p) {
+    <app-modal [title]="p.mode === 'replace' ? 'Замена остановки' : 'Добавление остановки'" [wide]="true" (closed)="picker.set(null)">
+      <div class="field"><input class="input" placeholder="Поиск остановки" [ngModel]="pickerSearch()" (ngModelChange)="pickerSearch.set($event)" /></div>
+      <div style="max-height:420px;overflow:auto;border:1px solid var(--border);border-radius:10px">
+        @for (s of pickerAvailable(); track s.id) {
+          <div class="list-item" (click)="choosePickerStop(s)">
+            <div class="row">
+              <span class="type-dot" [style.background]="stopColor(s.typesMask)"></span>
+              <div class="grow"><div class="list-item-title">{{ s.name }}</div><div class="list-item-sub">{{ s.description }}</div></div>
+              <span class="muted">Выбрать →</span>
+            </div>
+          </div>
+        } @empty { <div class="empty">Подходящих остановок нет</div> }
+      </div>
+    </app-modal>
+  }
+
+  @if (scheduleForm(); as f) {
+    <app-modal [title]="f.id ? 'Свойства расписания №' + f.id : 'Новое расписание'" (closed)="scheduleForm.set(null)">
+      <div class="form-row">
+        <div class="field"><label class="label">Тип расписания</label>
+          <select class="select" [ngModel]="f.type" (ngModelChange)="setScheduleFormType($event)">
+            <option value="time">По времени</option><option value="relative">Относительное (Online 2.0)</option>
+          </select>
+        </div>
+        <div class="field"><label class="label">Схема действия</label>
+          <select class="select" [ngModel]="f.schemeId" (ngModelChange)="setScheduleFormScheme($event)">
+            <option [ngValue]="null">Без схемы</option>
+            @for (s of schemes(); track s.id) { <option [ngValue]="s.id">{{ s.name }}</option> }
+          </select>
+        </div>
+      </div>
+      <div class="field"><label class="label">Постоянно закреплённый объект</label>
+        <select class="select" [ngModel]="f.objectId" (ngModelChange)="setScheduleFormObject($event)">
+          <option [ngValue]="null">Не закреплён</option>
+          @for (o of scheduleObjectOptions(); track o.id) { <option [ngValue]="o.id">{{ o.name }}</option> }
+        </select>
+      </div>
+      @if (f.type === 'relative') {
+        <div class="field"><label class="label">Период действия, минут (1–1440)</label><input class="input" type="number" min="1" max="1440" [(ngModel)]="f.relativePeriodMinutes" /></div>
+        <div class="info-box">Относительное расписание создаёт разовый рейс при посещении первой остановки. Только одно на маршрут, недоступно для кольцевых маршрутов, требует Online 2.0.</div>
+      }
+      @if (!f.id && f.type === 'time') {
+        <div class="field"><label class="label">Время начала первого рейса</label><input class="input" type="time" [(ngModel)]="f.startTimeText" /></div>
+        <div class="tiny muted">Остальные времена будут рассчитаны автоматически по расстоянию между остановками.</div>
+      }
+      <div modal-foot>
+        <button class="btn btn-ghost" type="button" (click)="scheduleForm.set(null)">Отмена</button>
+        <button class="btn btn-primary" type="button" [disabled]="scheduleFormSaving()" (click)="saveScheduleForm()">{{ scheduleFormSaving() ? 'Сохранение…' : 'Сохранить' }}</button>
+      </div>
+    </app-modal>
+  }
+
+  @if (bulkEditOpen()) {
+    <app-modal title="Массовое изменение расписаний" (closed)="bulkEditOpen.set(false)">
+      <p class="muted small">Будет изменено расписаний: {{ selectedSchedules().size }}.</p>
+      <div class="field"><label class="label">Схема действия</label>
+        <select class="select" [ngModel]="bulkScheme()" (ngModelChange)="bulkScheme.set($event)">
+          <option [ngValue]="null">Не менять</option><option [ngValue]="0">Без схемы</option>
+          @for (s of schemes(); track s.id) { <option [ngValue]="s.id">{{ s.name }}</option> }
+        </select>
+      </div>
+      <div class="field"><label class="label">Объект</label>
+        <select class="select" [ngModel]="bulkObject()" (ngModelChange)="bulkObject.set($event)">
+          <option [ngValue]="null">Не менять</option><option value="">Без объекта</option>
+          @for (o of scheduleObjectOptions(); track o.id) { <option [ngValue]="o.id">{{ o.name }}</option> }
+        </select>
+      </div>
+      <div modal-foot>
+        <button class="btn btn-ghost" type="button" (click)="bulkEditOpen.set(false)">Отмена</button>
+        <button class="btn btn-primary" type="button" (click)="applyBulkEdit()">Применить</button>
+      </div>
+    </app-modal>
+  }
+} @else {
+  <div class="card"><div class="empty">{{ loading() ? 'Загружаем маршрут…' : 'Маршрут не найден' }}</div></div>
+}

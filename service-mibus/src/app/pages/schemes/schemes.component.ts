@@ -14,83 +14,8 @@ interface Weekday { bit: number; label: string; }
   standalone: true,
   imports: [FormsModule, IconComponent, ModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <div class="page-head">
-      <div>
-        <h1>Схемы действия</h1>
-        <p>Определяют дни активности расписаний. Без схемы расписание работает ежедневно. Настройки дней и сезона применяются ко всем годам.</p>
-      </div>
-      <button class="btn btn-primary" type="button" (click)="openForm()"><app-icon name="plus" /> Создать схему</button>
-    </div>
-
-    <div class="toolbar">
-      <div class="search"><input class="input" placeholder="Поиск по имени" [ngModel]="search()" (ngModelChange)="search.set($event)" /></div>
-    </div>
-
-    <div class="card">
-      <div class="table-wrap">
-        <table class="table">
-          <thead><tr><th>Название</th><th>Неактивные дни</th><th>Сезон</th><th>Исключения</th><th>Расписаний</th><th></th></tr></thead>
-          <tbody>
-            @if (loading()) {
-              <tr><td colspan="6"><div class="empty">Загружаем схемы…</div></td></tr>
-            } @else {
-              @for (s of filtered(); track s.id) {
-                <tr>
-                  <td><b>{{ s.name }}</b></td>
-                  <td>{{ daysText(s.inactiveDaysMask) }}</td>
-                  <td>{{ seasonText(s) }}</td>
-                  <td>
-                    <div class="chips">@for (d of splitDates(s.excludedDates); track d) { <span class="chip">{{ d }}</span> } @empty { <span class="muted small">Нет</span> }</div>
-                  </td>
-                  <td>{{ s.schedulesCount }}</td>
-                  <td class="actions">
-                    <button class="btn-icon" type="button" (click)="openForm(s)"><app-icon name="edit" [size]="15" /></button>
-                    <button class="btn-icon" type="button" (click)="deleteScheme(s)"><app-icon name="trash" [size]="15" /></button>
-                  </td>
-                </tr>
-              } @empty {
-                <tr><td colspan="6"><div class="empty">Схем действия нет</div></td></tr>
-              }
-            }
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    @if (formOpen()) {
-      <app-modal [title]="formId() ? 'Схема действия' : 'Новая схема действия'" (closed)="formOpen.set(false)">
-        <div class="field"><label class="label">Имя схемы * (уникально в депо)</label><input class="input" [ngModel]="formName()" (ngModelChange)="formName.set($event)" placeholder="Будни" /></div>
-        <div class="field"><label class="label">Дни недели, в которые схема НЕ активна</label>
-          <div class="chips">
-            @for (d of weekdays; track d.bit) {
-              <label class="checkbox" style="border:1px solid var(--border);border-radius:999px;padding:4px 10px">
-                <input type="checkbox" [checked]="hasBit(formMask(), d.bit)" (change)="toggleDay(d.bit, $event)" /> {{ d.label }}
-              </label>
-            }
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="field"><label class="label">Начало сезона (MM-DD)</label><input class="input" [ngModel]="formSeasonStart()" (ngModelChange)="formSeasonStart.set($event)" placeholder="06-01" /></div>
-          <div class="field"><label class="label">Конец сезона (MM-DD)</label><input class="input" [ngModel]="formSeasonEnd()" (ngModelChange)="formSeasonEnd.set($event)" placeholder="08-31" /></div>
-        </div>
-        <div class="tiny muted">Если сезон не указан, схема действует круглый год. Если начало больше конца, сезон переходит через год.</div>
-        <div class="divider"></div>
-        <div class="field"><label class="label">Ручные исключения (праздники)</label>
-          <div class="row" style="margin-bottom:8px">
-            <input class="input" type="date" style="max-width:180px" [ngModel]="formDate()" (ngModelChange)="formDate.set($event)" />
-            <button class="btn btn-sm" type="button" (click)="addDate()">Добавить дату</button>
-          </div>
-          <div class="chips">@for (d of formExcluded(); track d) { <span class="chip">{{ d }} <button type="button" style="border:0;background:transparent;cursor:pointer;padding:0 0 0 4px" (click)="removeDate(d)">×</button></span> } @empty { <span class="muted small">Исключений нет</span> }</div>
-        </div>
-        <div class="info-box">Изменения подхватываются всеми расписаниями со схемой. Удаление схемы удаляет все её расписания.</div>
-        <div modal-foot>
-          <button class="btn btn-ghost" type="button" (click)="formOpen.set(false)">Отмена</button>
-          <button class="btn btn-primary" type="button" [disabled]="saving()" (click)="saveForm()">{{ saving() ? 'Сохранение…' : 'Сохранить' }}</button>
-        </div>
-      </app-modal>
-    }
-  `
+  templateUrl: './schemes.component.html',
+  styleUrl: './schemes.component.css'
 })
 export class SchemesComponent {
   readonly auth = inject(AuthService);
