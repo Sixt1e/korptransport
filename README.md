@@ -47,6 +47,7 @@ korptransport/
 ├─ deploy/                         # Dockerfile web + nginx
 ├─ .devcontainer/                  # GitHub Codespaces
 ├─ docker-compose.yml              # PostgreSQL + API + web
+├─ Korptransport.sln               # решение Visual Studio
 ├─ docs/                           # ТЗ, скриншоты
 └─ README.md
 ```
@@ -106,17 +107,27 @@ POSTGRES_PASSWORD=... JWT_KEY=... docker compose up -d --build
 
 Схема создаётся при первом запуске (`EnsureCreated`), демо-данные загружаются автоматически. Если нужна чистая демо-база — удалите базу `korptransport` и перезапустите API. Затем при необходимости можно перейти на EF-миграции вместо `EnsureCreated`.
 
-**2. Backend.**
+**2. Backend и frontend вместе.**
 
 ```bash
 cd backend/CorpTransport.Api
 dotnet restore
-dotnet run --urls http://127.0.0.1:58100
+dotnet run --launch-profile http
+```
+
+Профиль `http` подключает `Microsoft.AspNetCore.SpaProxy` и сам выполняет `npm start` в `service-mibus`: API поднимается на `http://127.0.0.1:58100`, Angular — на `http://localhost:4200`, браузер открывается автоматически.
+
+В Visual Studio откройте `Korptransport.sln`, выберите `CorpTransport.Api` как запускаемый проект и нажмите `F5`. Не открывайте корневую папку через «Открыть папку» — это Folder View, в нём нет запускаемых .NET-проектов.
+
+Только backend (без Angular):
+
+```bash
+dotnet run --no-launch-profile --urls http://127.0.0.1:58100
 ```
 
 Swagger доступен по пути `/swagger`, health — по путям `/health/live` и `/health/ready` на адресе API.
 
-**3. Frontend.**
+**3. Frontend отдельно.** Обычно он уже запущен вместе с backend через `F5`/`--launch-profile http`. Отдельный запуск нужен, если backend работает с `--no-launch-profile` или вы меняете только интерфейс:
 
 ```bash
 cd service-mibus
