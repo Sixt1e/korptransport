@@ -1,0 +1,31 @@
+# .NET / Visual Studio
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+npm-debug.log*
+yarn-error.log*
+coverage/
+
+# Local configuration and secrets
+.env
+.env.*
+appsettings.*.local.json
+
+# Local tooling and temporary browser/import files
+.ab-*/
+.browser-tools/
+.npm-cache/
+.tmp-exports/
+.acl-recovery/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
