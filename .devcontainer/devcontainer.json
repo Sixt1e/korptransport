@@ -1,0 +1,24 @@
+{
+  "name": "КорпТранспорт — демо",
+  "dockerComposeFile": [
+    "../docker-compose.yml",
+    "../docker-compose.codespaces.yml"
+  ],
+  "service": "web",
+  "workspaceFolder": "/workspace",
+  "forwardPorts": [8080],
+  "portsAttributes": {
+    "8080": {
+      "label": "КорпТранспорт",
+      "onAutoForward": "openPreview"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-dotnettools.csdevkit",
+        "angular.ng-template"
+      ]
+    }
+  }
+}

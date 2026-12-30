@@ -1,0 +1,18 @@
+{
+  "/api": {
+    "target": "http://127.0.0.1:58100",
+    "secure": false,
+    "changeOrigin": false
+  },
+  "/hubs": {
+    "target": "http://127.0.0.1:58100",
+    "secure": false,
+    "ws": true,
+    "changeOrigin": false
+  },
+  "/swagger": {
+    "target": "http://127.0.0.1:58100",
+    "secure": false,
+    "changeOrigin": false
+  }
+}

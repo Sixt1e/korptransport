@@ -3,6 +3,10 @@
 Информационная система планирования, диспетчеризации и контроля выполнения рейсов пассажирского транспорта.
 Техническое задание: [`docs/ТЗ КорпТранспорт.docx`](docs/ТЗ%20КорпТранспорт.docx) (текст: [`docs/ТЗ КорпТранспорт (текст).txt`](docs/ТЗ%20КорпТранспорт%20(текст).txt)).
 
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/sixt1e/korptransport)
+
+> **Живой просмотр в GitHub:** нажмите «Open in GitHub Codespaces». Codespaces соберёт `docker-compose.yml`, поднимет PostgreSQL + API + Angular и откроет порт `8080`. Первый запуск занимает несколько минут. Для общего доступа репозиторий должен быть публичным.
+
 ![Обзор](docs/screenshots/overview.png)
 
 ## Что реализовано
@@ -40,6 +44,9 @@
 Аналог nimbus/
 ├─ backend/CorpTransport.Api/      # ASP.NET Core API, EF Core, SignalR
 ├─ service-mibus/                  # Angular SPA
+├─ deploy/                         # Dockerfile web + nginx
+├─ .devcontainer/                  # GitHub Codespaces
+├─ docker-compose.yml              # PostgreSQL + API + web
 ├─ docs/                           # ТЗ, скриншоты
 └─ README.md
 ```
@@ -77,11 +84,52 @@ Health: <http://127.0.0.1:58100/health/live>, <http://127.0.0.1:58100/health/rea
 cd service-mibus
 npm install
 npm start
-# или: npx ng serve --host 127.0.0.1 --port 4200
 ```
 
 Откройте <http://127.0.0.1:4200>.  
-Адрес API задаётся в `service-mibus/src/app/environments/environment.ts`.
+Фронтенд использует относительные пути `/api/v1` и `/hubs`; в dev-режиме их проксирует `proxy.conf.json` на `http://127.0.0.1:58100`. В production то же самое делает nginx из `deploy/nginx.conf`. Поэтому адрес API больше не зашит в сборку — приложение можно ставить за любой домен.
+
+## Docker и GitHub Codespaces
+
+Полный стек одной командой (нужен Docker с плагином Compose):
+
+```bash
+docker compose up -d --build
+```
+
+- приложение: <http://localhost:8080>
+- Swagger: <http://localhost:8080/swagger>
+- локатор: <http://localhost:8080/locator/spb-center>
+
+Первый старт создаёт базу и демо-данные автоматически. Остановка и очистка:
+
+```bash
+docker compose down
+docker compose down -v   # удалить и данные PostgreSQL
+```
+
+Пароли и JWT-ключ для сервера задаются переменными окружения:
+
+```bash
+POSTGRES_PASSWORD=... JWT_KEY=... docker compose up -d --build
+```
+
+`Open in GitHub Codespaces` использует тот же `docker-compose.yml` плюс `.devcontainer/devcontainer.json`; после сборки Codespaces автоматически откроет предпросмотр порта `8080`.
+
+### Публикация на своём сервере
+
+1. Установите Docker и Docker Compose.
+2. Скопируйте репозиторий и выполните `docker compose up -d --build`.
+3. Откройте порт `8080` или поставьте перед ним nginx/Cloudflare с HTTPS.
+4. Для постоянного домена укажите `POSTGRES_PASSWORD` и `JWT_KEY` в `.env` рядом с `docker-compose.yml`.
+
+### GitHub Pages
+
+GitHub Pages — это статический хостинг. Он **не запустит** .NET API и PostgreSQL. Для этого проекта используйте один из вариантов:
+
+- **GitHub Codespaces** (кнопка выше) — запускает весь стек и даёт предпросмотр;
+- **Docker Compose** на VPS/Render/Railway;
+- **GitHub Pages + внешний API** — Pages только для фронтенда, backend отдельно.
 
 ### Демо-доступы
 
@@ -91,7 +139,8 @@ npm start
 | Диспетчер | `dispatcher` | `dispatcher123` |
 | Администратор сервиса | `admin` | `admin123` |
 
-Публичный локатор: <http://127.0.0.1:4200/locator/spb-center>.
+Публичный локатор (локально): <http://127.0.0.1:4200/locator/spb-center>.  
+В Codespaces/Docker: `http://<адрес>:8080/locator/spb-center`.
 
 ## Архитектура
 

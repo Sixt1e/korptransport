@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { ToastService } from '../../core/toast.service';
+import { environment } from '../../environments/environment';
 import { IconComponent } from '../../shared/icon.component';
 
 @Component({
@@ -69,7 +70,7 @@ import { IconComponent } from '../../shared/icon.component';
             </button>
           </div>
           <div class="tiny muted" style="margin-top:18px;line-height:1.5">
-            API-документация: <a href="http://127.0.0.1:58100/swagger" target="_blank" rel="noopener">Swagger UI</a><br />
+            API-документация: <a [href]="swagger" target="_blank" rel="noopener">Swagger UI</a><br />
             Публичный локатор: <a routerLink="/locator/spb-center" style="pointer-events:auto">/locator/spb-center</a>
           </div>
         </div>
@@ -119,6 +120,7 @@ export class LoginComponent implements OnInit {
 
   readonly loading = signal(false);
   readonly error = signal('');
+  readonly swagger = `${environment.hubBase}/swagger`;
   credentials = { login: 'spb', password: 'spb123' };
 
   async ngOnInit() {
