@@ -75,7 +75,7 @@ dotnet restore
 dotnet run --urls http://127.0.0.1:58100
 ```
 
-В Visual Studio: откройте `Korptransport.slnx`, в Solution Explorer выберите `CorpTransport.Api` → **Set as Startup Project** и нажмите `F5`. Порт `58100` уже прописан в `Properties/launchSettings.json`, он совпадает с прокси фронтенда. Angular-фронтенд в списке .NET-проектов не появится — это отдельное приложение, оно запускается через `npm start`.
+В Visual Studio: откройте решение `Korptransport.sln` (классический формат; `Korptransport.slnx` — новый формат .NET 10, он тоже оставлен). Не открывайте корневую папку через «Открыть папку» — иначе Solution Explorer перейдёт в Folder View и проект нельзя будет выбрать запускаемым. В Solution Explorer выберите `CorpTransport.Api` → **Set as Startup Project** и нажмите `F5`. Порт `58100` уже прописан в `Properties/launchSettings.json`, он совпадает с прокси фронтенда. Angular-фронтенд в списке .NET-проектов не появится — это отдельное приложение, оно запускается через `npm start`.
 
 Swagger: <http://127.0.0.1:58100/swagger>  
 Health: <http://127.0.0.1:58100/health/live>, <http://127.0.0.1:58100/health/ready>
