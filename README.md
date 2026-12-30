@@ -5,7 +5,7 @@
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/sixt1e/korptransport)
 
-> **Живой просмотр в GitHub:** нажмите «Open in GitHub Codespaces». Codespaces соберёт `docker-compose.yml`, поднимет PostgreSQL + API + Angular и откроет предпросмотр порта `8080`. Первый запуск занимает несколько минут. Для общего доступа репозиторий должен быть публичным.
+> **Живой просмотр в GitHub:** нажмите «Open in GitHub Codespaces». Codespaces соберёт `docker-compose.yml`, поднимет PostgreSQL + API + Angular и откроет предпросмотр порта `8080`. Первый запуск занимает несколько минут.
 
 ![Обзор](docs/screenshots/overview.png)
 
