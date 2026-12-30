@@ -64,7 +64,7 @@ korptransport/
 - Swagger — `/swagger` на том же адресе;
 - локатор — `/locator/spb-center` на том же адресе.
 
-Первый запуск занимает несколько минут. Для общего доступа репозиторий должен быть публичным.
+Первый запуск занимает несколько минут.
 
 ### Вариант 2 — Docker Compose на своём сервере
 
@@ -93,8 +93,6 @@ docker compose down -v   # удалить и данные PostgreSQL
 POSTGRES_PASSWORD=... JWT_KEY=... docker compose up -d --build
 ```
 
-Для постоянного домена укажите `POSTGRES_PASSWORD` и `JWT_KEY` в `.env` рядом с `docker-compose.yml`, откройте порт `8080` или поставьте перед ним nginx/Cloudflare с HTTPS.
-
 ### Вариант 3 — локальный запуск для разработки
 
 Требования: .NET 9 SDK, Node.js 22+, PostgreSQL 16.
@@ -116,8 +114,6 @@ dotnet run --launch-profile http
 ```
 
 Профиль `http` подключает `Microsoft.AspNetCore.SpaProxy` и сам выполняет `npm start` в `service-mibus`: API поднимается на `http://127.0.0.1:58100`, Angular — на `http://localhost:4200`, браузер открывается автоматически.
-
-В Visual Studio откройте `Korptransport.sln`, выберите `CorpTransport.Api` как запускаемый проект и нажмите `F5`. Не открывайте корневую папку через «Открыть папку» — это Folder View, в нём нет запускаемых .NET-проектов.
 
 Только backend (без Angular):
 
