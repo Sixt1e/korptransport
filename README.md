@@ -72,15 +72,25 @@
 ```bash
 cd backend/CorpTransport.Api
 dotnet restore
-dotnet run --urls http://127.0.0.1:58100
+dotnet run --launch-profile http
 ```
 
-В Visual Studio: откройте решение `Korptransport.sln` (классический формат; `Korptransport.slnx` — новый формат .NET 10, он тоже оставлен). Не открывайте корневую папку через «Открыть папку» — иначе Solution Explorer перейдёт в Folder View и проект нельзя будет выбрать запускаемым. В Solution Explorer выберите `CorpTransport.Api` → **Set as Startup Project** и нажмите `F5`. Порт `58100` уже прописан в `Properties/launchSettings.json`, он совпадает с прокси фронтенда. Angular-фронтенд в списке .NET-проектов не появится — это отдельное приложение, оно запускается через `npm start`.
+Команда запускает сразу **backend и Angular-фронтенд**: в проекте подключён `Microsoft.AspNetCore.SpaProxy`, профиль `http` сам выполняет `npm start` в `service-mibus` и открывает браузер на API, который перенаправляет на `http://localhost:4200`.
+
+Только backend, без фронтенда:
+
+```bash
+dotnet run --no-launch-profile --urls http://127.0.0.1:58100
+```
+
+В Visual Studio: откройте решение `Korptransport.sln` (классический формат; `Korptransport.slnx` — новый формат .NET 10, он тоже оставлен). Не открывайте корневую папку через «Открыть папку» — иначе Solution Explorer перейдёт в Folder View и проект нельзя будет выбрать запускаемым. В Solution Explorer выберите `CorpTransport.Api` → **Set as Startup Project** и нажмите `F5`. Порт `58100` прописан в `Properties/launchSettings.json`, Angular-фронтенд стартует автоматически через SpaProxy. Angular-проект не отображается в Solution Explorer как .NET-проект — это нормально.
 
 Swagger: <http://127.0.0.1:58100/swagger>  
 Health: <http://127.0.0.1:58100/health/live>, <http://127.0.0.1:58100/health/ready>
 
 ### 3. Frontend
+
+Обычно Angular-фронтенд стартует вместе с backend через `F5`/`dotnet run --launch-profile http`. Отдельный запуск нужен, если backend уже запущен с `--no-launch-profile` или вы работаете только над интерфейсом:
 
 ```bash
 cd service-mibus
@@ -88,7 +98,7 @@ npm install
 npm start
 ```
 
-Откройте <http://127.0.0.1:4200>.  
+Откройте <http://localhost:4200>.  
 Фронтенд использует относительные пути `/api/v1` и `/hubs`; в dev-режиме их проксирует `proxy.conf.json` на `http://127.0.0.1:58100`. В production то же самое делает nginx из `deploy/nginx.conf`. Поэтому адрес API больше не зашит в сборку — приложение можно ставить за любой домен.
 
 ## Docker и GitHub Codespaces
